@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KINETIX — 3D Performance Footwear Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/src/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Giant background word rendered BEHIND transparent WebGL canvas in GALLERY view -->
+    <div id="line-backdrop" aria-hidden="true">
+      <span id="line-word">STRATA</span>
+    </div>
+
+    <!-- Subtle dark studio floor glow behind canvas -->
+    <div id="studio-horizon" aria-hidden="true"></div>
+
+    <!-- Interactive 3D WebGL Canvas -->
+    <canvas id="scene-canvas"></canvas>
+
+    <!-- Live SVG Leader Lines connecting callouts directly to 3D shoe layers -->
+    <svg id="callout-lines" aria-hidden="true">
+      <defs>
+        <marker id="arrow-end" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 1 1 L 9 5 L 1 9 z" fill="#f5f6f8" />
+        </marker>
+      </defs>
+      <g id="leader-paths"></g>
+    </svg>
+
+    <!-- Cinematic KINETIX Launch Intro Overlay -->
+    <div id="launch-intro" class="launch-intro" aria-hidden="true">
+      <div class="intro-inner">
+        <svg viewBox="0 0 80 80" class="intro-emblem">
+          <polygon class="intro-draw" points="40,6 74,40 40,74 6,40" fill="none" stroke="#ff3b30" stroke-width="2.5" />
+          <path class="intro-draw intro-bolt" d="M27 25 L27 55 M27 40 L52 24 M36 35 L54 55" fill="none" stroke="#f5f6f8" stroke-width="4.2" stroke-linecap="square" stroke-linejoin="round" />
+        </svg>
+        <div class="intro-word" aria-label="KINETIX">
+          <span>K</span><span>I</span><span>N</span><span>E</span><span>T</span><span>I</span><span>X</span>
+        </div>
+        <div class="intro-sub">PERFORMANCE FOOTWEAR LAB</div>
+        <div class="intro-bar"><i></i></div>
+      </div>
+    </div>
+
+    <!-- Top Navigation Header -->
+    <header id="topbar">
+      <button id="logo-btn" class="logo-btn" aria-label="KINETIX Home">
+        <svg viewBox="0 0 144 36" class="logo-svg">
+          <polygon points="18,4 32,18 18,32 4,18" fill="none" stroke="currentColor" stroke-width="2" />
+          <path d="M13 12 L13 24 M13 18 L23 11 M16.5 16 L24 24" fill="none" stroke="#f5f6f8" stroke-width="2.2" stroke-linecap="square" />
+          <text x="42" y="25" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="800" font-size="22" letter-spacing="2.4" fill="#f5f6f8">KINETIX</text>
+        </svg>
+      </button>
+
+      <nav id="main-nav" aria-label="Main navigation">
+        <div id="nav-indicator" aria-hidden="true"></div>
+        <button class="nav-item" data-mode="pick">EXPLORE</button>
+        <button class="nav-item active" data-mode="look">ANATOMY</button>
+        <button class="nav-item" data-mode="line">GALLERY</button>
+        <button class="nav-item" data-mode="walk">MOTION</button>
+        <button class="nav-item" data-mode="ball">IMPACT</button>
+        <button class="nav-item" data-mode="portraits">STUDIO</button>
+        <button class="nav-item" data-mode="stories">JOURNAL</button>
+        <button class="nav-item" data-mode="nest">VAULT</button>
+      </nav>
+
+      <button id="bag-toggle" class="bag-btn" aria-label="Open shopping bag">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 8h12l1 12H5L6 8z" />
+          <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+        </svg>
+        <span id="bag-count" class="bag-count">0</span>
+      </button>
+    </header>
+
+    <!-- ANATOMY VIEW HUD -->
+    <section id="hud-look" class="hud-layer active">
+      <div class="look-header">
+        <h1 id="look-title">Apex 01</h1>
+        <p id="look-subtitle">Crimson oil-tanned boot. Contrast dark collar. Crisp cupsole.</p>
+      </div>
+
+      <!-- Left anatomy labels -->
+      <div class="callout-col callout-left">
+        <button class="callout-item" data-part="upper">
+          <span class="callout-title">Shell</span>
+          <span class="callout-rule"></span>
+          <span class="callout-desc">Outer armor crafted from<br />precision-cut panels.</span>
+        </button>
+        <button class="callout-item" data-part="footbed">
+          <span class="callout-title">Core</span>
+          <span class="callout-rule"></span>
+          <span class="callout-desc">Contoured arch platform<br />rolling heel to toe.</span>
+        </button>
+        <button class="callout-item" data-part="sole">
+          <span class="callout-title">Grip</span>
+          <span class="callout-rule"></span>
+          <span class="callout-desc">Multi-axis rubber tread<br />locked for wet streets.</span>
+        </button>
+      </div>
+
+      <!-- Right anatomy labels -->
+      <div class="callout-col callout-right">
+        <button class="callout-item" data-part="sock">
+          <span class="callout-title">Liner</span>
+          <span class="callout-rule"></span>
+          <span class="callout-desc">360° breathable knit<br />wrapping every contour.</span>
+        </button>
+        <button class="callout-item" data-part="springs">
+          <span class="callout-title">Coils</span>
+          <span class="callout-rule"></span>
+          <span class="callout-desc">Tuned rebound lattice<br />snapping energy back.</span>
+        </button>
+      </div>
+
+      <!-- Top-right Buy Widget -->
+      <div class="buy-widget">
+        <div id="buy-price" class="buy-price">₹16,499</div>
+        <div id="size-row-look" class="size-row" role="group" aria-label="Select shoe size"></div>
+        <button id="add-to-bag-btn" class="add-btn">
+          <span class="add-btn-text">ADD TO BAG</span>
+          <span class="add-btn-size">
+            <small>UK</small>
+            <strong id="add-size-val">8</strong>
+          </span>
+        </button>
+      </div>
+
+      <!-- Active part detail pill -->
+      <div id="part-detail-toast" class="part-toast hidden">
+        <strong id="toast-part-title">Liner</strong>
+        <span id="toast-part-copy">Seamless micro-knit bootie sleeve with sculpted ankle cuff cushioning.</span>
+      </div>
+
+      <!-- Bottom-right controls -->
+      <div class="bottom-actions">
+        <button id="specs-open-look" class="pill-btn" title="Open model specifications table">Specs table ↓</button>
+        <button id="autoplay-btn" class="pill-btn pill-active" title="Toggle automatic tour animation">
+          <span class="pulse-dot"></span>
+          <span id="autoplay-label">Auto tour</span>
+        </button>
+        <button id="snap-btn" class="pill-btn">Assemble</button>
+        <button id="next-shoe-btn" class="pill-btn">Next model</button>
+      </div>
+
+      <div class="hint-left">Drag to orbit · Click any layer to isolate</div>
+    </section>
+
+    <!-- GALLERY VIEW HUD -->
+    <section id="hud-line" class="hud-layer">
+      <button id="line-prev" class="line-arrow line-prev" aria-label="Previous shoe">‹</button>
+      <button id="line-next" class="line-arrow line-next" aria-label="Next shoe">›</button>
+
+      <div class="line-bottom-left">
+        <div id="line-price" class="line-price">₹13,499</div>
+        <p class="line-sub">Select your UK size to pack &amp; checkout.</p>
+        <div id="size-row-line" class="size-row size-row-large"></div>
+      </div>
+
+      <div class="line-bottom-right">
+        <p id="line-caption" class="line-caption">Midnight court high-top with wide locking strap.</p>
+        <div id="line-ruler" class="line-ruler" aria-hidden="true"></div>
+      </div>
+
+      <div class="line-quick-cta">
+        <button id="specs-open-line" class="pill-btn">Specs table ↓</button>
+        <button id="line-inspect-btn" class="pill-btn">Open anatomy</button>
+        <button id="line-autoplay-btn" class="pill-btn pill-active">
+          <span class="pulse-dot"></span> Auto cycle
+        </button>
+      </div>
+    </section>
+
+    <!-- EXPLORE VIEW HUD -->
+    <section id="hud-pick" class="hud-layer">
+      <div class="minimal-corner">
+        <span class="eyebrow">LAB SERIES</span>
+        <h2 id="pick-name">Apex 01</h2>
+        <p id="pick-meta">₹16,499 · Oil-tanned full-grain leather</p>
+      </div>
+      <div class="pick-dock" id="pick-dock"></div>
+      <div class="bottom-actions">
+        <button id="pick-open-look" class="pill-btn pill-dark">Inspect layers</button>
+      </div>
+    </section>
+
+    <!-- MOTION VIEW HUD -->
+    <section id="hud-walk" class="hud-layer">
+      <div class="minimal-corner">
+        <span class="eyebrow">STRIDE TELEMETRY</span>
+        <h2 id="walk-name">Apex 01</h2>
+        <p>Live gait cycle — watch the coil core compress on landing and fire at push-off.</p>
+      </div>
+      <div class="telemetry-card">
+        <div><small>Cadence</small><strong>168 spm</strong></div>
+        <div><small>Energy return</small><strong>81%</strong></div>
+        <div><small>Weight</small><strong id="walk-weight">438 g</strong></div>
+        <div><small>Heel drop</small><strong id="walk-drop">9 mm</strong></div>
+      </div>
+    </section>
+
+    <!-- IMPACT VIEW HUD -->
+    <section id="hud-ball" class="hud-layer">
+      <div class="minimal-corner">
+        <span class="eyebrow">LOAD TEST</span>
+        <h2 id="ball-name">Apex 01</h2>
+        <p>Continuous drop-and-rebound test simulating repeated urban heel impact.</p>
+      </div>
+      <div class="telemetry-card">
+        <div><small>Rebound</small><strong>Active</strong></div>
+        <div><small>Matrix</small><strong>19 Helical</strong></div>
+        <div><small>Peak load</small><strong>2.4× BW</strong></div>
+        <div><small>Outsole</small><strong>Herringbone</strong></div>
+      </div>
+    </section>
+
+    <!-- STUDIO VIEW HUD -->
+    <section id="hud-portraits" class="hud-layer">
+      <div class="portrait-frame">
+        <span class="eyebrow">360° SHOWCASE</span>
+        <h2 id="portrait-title">Apex 01</h2>
+        <p id="portrait-sub">Oil-tanned full-grain leather</p>
+      </div>
+      <div class="bottom-actions">
+        <button id="portrait-next" class="pill-btn">Next angle model</button>
+        <button id="portrait-buy" class="pill-btn pill-dark">Configure &amp; Buy</button>
+      </div>
+    </section>
+
+    <!-- JOURNAL VIEW HUD -->
+    <section id="hud-stories" class="hud-layer">
+      <article class="story-card">
+        <span id="story-eyebrow" class="eyebrow">ARCHIVE 01 — FLAGSHIP BUILD</span>
+        <h2 id="story-title">Engineered to look sharper every kilometer.</h2>
+        <p id="story-body">Cut from heavyweight crimson leather with reinforced quarter seams...</p>
+        <div class="story-stats">
+          <div><small id="st1-l">Seam pitch</small><strong id="st1-v">9 / inch</strong></div>
+          <div><small id="st2-l">Coil matrix</small><strong id="st2-v">19 helical</strong></div>
+          <div><small id="st3-l">Hide thickness</small><strong id="st3-v">1.8 mm</strong></div>
+        </div>
+        <div class="story-actions">
+          <button id="story-next" class="pill-btn">Next archive</button>
+          <button id="story-look" class="pill-btn pill-dark">View anatomy</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- VAULT VIEW HUD -->
+    <section id="hud-nest" class="hud-layer">
+      <div class="minimal-corner">
+        <span class="eyebrow">YOUR COLLECTION</span>
+        <h2>The Vault</h2>
+        <p id="nest-sub">Every pair you pack stacks right here in 3D.</p>
+      </div>
+      <div class="bottom-actions">
+        <button id="nest-open-bag" class="pill-btn pill-dark">Open bag</button>
+        <button id="nest-shop-more" class="pill-btn">Browse gallery</button>
+      </div>
+    </section>
+
+    <!-- Slide-out Shopping Bag Drawer -->
+    <aside id="bag-drawer" class="bag-drawer" aria-hidden="true">
+      <div class="drawer-head">
+        <h3>YOUR BAG</h3>
+        <button id="bag-close" class="close-btn" aria-label="Close bag">×</button>
+      </div>
+      <div id="bag-items" class="bag-items"></div>
+      <div class="drawer-foot">
+        <div class="subtotal-row">
+          <span>Subtotal</span>
+          <strong id="bag-subtotal">₹0</strong>
+        </div>
+        <button id="checkout-btn" class="checkout-btn">PROCEED TO PAYMENT</button>
+      </div>
+    </aside>
+    <div id="drawer-backdrop" class="drawer-backdrop"></div>
+
+    <!-- Full-screen Checkout & Payment Section -->
+    <section id="payment-section" class="payment-overlay" aria-hidden="true">
+      <div class="payment-shell">
+        <div class="payment-topbar">
+          <button id="payment-back" type="button" class="pill-btn">← Back to lab</button>
+          <span class="payment-badge">KINETIX LAB CHECKOUT · DEMO</span>
+        </div>
+
+        <div id="payment-content" class="payment-grid">
+          <div class="payment-summary">
+            <h2>ORDER SUMMARY</h2>
+            <p class="pay-note">Your packed pairs are reserved below.</p>
+            <div id="payment-items" class="pay-items"></div>
+            <div class="pay-totals">
+              <div><span>Subtotal</span><span id="pay-subtotal">₹0</span></div>
+              <div><span>Express Delivery</span><span class="pay-free">FREE</span></div>
+              <div class="pay-grand"><span>Total</span><strong id="pay-total">₹0</strong></div>
+            </div>
+          </div>
+
+          <form id="payment-form" class="payment-form" novalidate>
+            <h3>DELIVERY DETAILS</h3>
+            <div class="form-row">
+              <label>Full Name
+                <input type="text" id="pay-name" placeholder="Enter your name" required />
+              </label>
+              <label>Phone Number
+                <input type="tel" id="pay-phone" placeholder="9876543210" maxlength="14" required />
+              </label>
+            </div>
+            <label>Shipping Address
+              <input type="text" id="pay-address" placeholder="House / Street / Landmark" required />
+            </label>
+            <div class="form-row">
+              <label>City
+                <input type="text" id="pay-city" placeholder="Enter your city" required />
+              </label>
+              <label>PIN Code
+                <input type="text" id="pay-pin" placeholder="000000" maxlength="6" required />
+              </label>
+            </div>
+
+            <h3 class="pay-method-head">PAYMENT METHOD</h3>
+            <div class="pay-methods" role="radiogroup" aria-label="Payment method">
+              <button type="button" class="pay-method active" data-method="upi">UPI</button>
+              <button type="button" class="pay-method" data-method="card">Card</button>
+              <button type="button" class="pay-method" data-method="cod">Cash on Delivery</button>
+            </div>
+
+            <div id="method-upi" class="method-panel active">
+              <label>UPI ID
+                <input type="text" id="pay-upi" placeholder="yourname@okaxis" />
+              </label>
+              <div class="upi-chips">
+                <span>Google Pay</span>
+                <span>PhonePe</span>
+                <span>Paytm</span>
+              </div>
+            </div>
+
+            <div id="method-card" class="method-panel">
+              <label>Card Number
+                <input type="text" id="pay-card-num" placeholder="4242 4242 4242 4242" maxlength="19" />
+              </label>
+              <div class="form-row">
+                <label>Expiry (MM/YY)
+                  <input type="text" id="pay-card-exp" placeholder="08/29" maxlength="5" />
+                </label>
+                <label>CVV
+                  <input type="password" id="pay-card-cvv" placeholder="123" maxlength="4" />
+                </label>
+              </div>
+            </div>
+
+            <div id="method-cod" class="method-panel">
+              <p class="cod-copy">Pay with cash or UPI right when your boxed KINETIX pair arrives.</p>
+            </div>
+
+            <p id="pay-error" class="pay-error" role="alert"></p>
+            <button id="pay-submit-btn" type="submit" class="pay-submit-btn">PAY ₹0</button>
+            <small class="pay-disclaimer">Simulated checkout for preview — no real payment is charged.</small>
+          </form>
+        </div>
+
+        <div id="payment-success" class="payment-success hidden">
+          <div class="success-icon">✓</div>
+          <span class="eyebrow">ORDER CONFIRMED</span>
+          <h2>Your KINETIX pair is on the way.</h2>
+          <p id="success-meta">Order #KTX-00000</p>
+          <div class="success-actions">
+            <button id="success-continue" type="button" class="pill-btn pill-dark">Continue exploring</button>
+            <button id="success-nest" type="button" class="pill-btn">Open 3D Vault</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide-up Specifications & Size Guide Table -->
+    <section id="specs-section" class="specs-overlay" aria-hidden="true">
+      <div class="specs-shell">
+        <div class="specs-topbar">
+          <button id="specs-back" type="button" class="pill-btn">↑ Back to 3D Lab</button>
+          <span class="payment-badge">KINETIX SPECIFICATIONS &amp; FIT GUIDE</span>
+        </div>
+
+        <div class="specs-head">
+          <h2>MODEL COMPARISON</h2>
+          <p>Compare every silhouette side by side. Click <strong>Inspect</strong> to load it in 3D or <strong>Buy</strong> to reserve your size.</p>
+        </div>
+
+        <div class="specs-table-wrap">
+          <table class="specs-table">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Silhouette</th>
+                <th>Material</th>
+                <th>Weight</th>
+                <th>Drop</th>
+                <th>Sizes</th>
+                <th>Price</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="specs-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="specs-head size-guide-head">
+          <h3>UK SIZE CONVERSION</h3>
+          <p>True-to-size fit across all KINETIX lab builds.</p>
+        </div>
+
+        <div class="specs-table-wrap">
+          <table class="specs-table size-guide-table">
+            <thead>
+              <tr>
+                <th>UK Size</th>
+                <th>EU Size</th>
+                <th>US Men</th>
+                <th>Foot Length (cm)</th>
+                <th>Recommended Fit</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>UK 6</strong></td><td>40</td><td>7</td><td>25.0 cm</td><td>Standard</td></tr>
+              <tr><td><strong>UK 7</strong></td><td>41</td><td>8</td><td>25.8 cm</td><td>Standard</td></tr>
+              <tr><td><strong>UK 8</strong></td><td>42</td><td>9</td><td>26.6 cm</td><td>Standard</td></tr>
+              <tr><td><strong>UK 9</strong></td><td>43</td><td>10</td><td>27.5 cm</td><td>Standard</td></tr>
+              <tr><td><strong>UK 10</strong></td><td>44</td><td>11</td><td>28.3 cm</td><td>Relaxed toe box</td></tr>
+              <tr><td><strong>UK 11</strong></td><td>45</td><td>12</td><td>29.1 cm</td><td>Relaxed toe box</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <div id="toast" class="global-toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
